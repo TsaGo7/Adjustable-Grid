@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Grid Designer</title>
+<link rel="stylesheet" href="kk.css">
+
+
+<style>
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button id="editModeBtn">Enter Edit Mode</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3>Edit Card</h3>
+    <label>Label</label>
+    <input type="text" id="labelInput">
+    <label>Width</label>
+    <select id="sizeSelect">
+      <option value="1">1/4</option>
+      <option value="2">2/4</option>
+      <option value="3">3/4</option>
+      <option value="4">4/4</option>
+    </select>
+    <button id="saveBtn">Save</button>
+  </div>
+</div>
+
+<script>
+const grid=document.getElementById("grid");
+const editModeBtn=document.getElementById("editModeBtn");
+const modal=document.getElementById("modal");
+const labelInput=document.getElementById("labelInput");
+const sizeSelect=document.getElementById("sizeSelect");
+const saveBtn=document.getElementById("saveBtn");
+
+let editMode=false;
+let draggedItem=null;
+let currentEditItem=null;
+
+/* Create 24 cards */
+for(let i=1;i<=24;i++){
+  const div=document.createElement("div");
+  div.className="item span-1";
+  div.innerHTML=`<span>ID ${i}</span>`;
+  
+  const editBtn=document.createElement("button");
+  editBtn.className="card-edit";
+  editBtn.textContent="Edit";
+  editBtn.onclick=(e)=>{
+    e.stopPropagation();
+    openModal(div);
+  };
+
+  div.appendChild(editBtn);
+  grid.appendChild(div);
+}
+
+/* Toggle Edit Mode */
+editModeBtn.onclick=()=>{
+  editMode=!editMode;
+  grid.classList.toggle("edit-mode",editMode);
+  editModeBtn.textContent=editMode?"Exit Edit Mode":"Enter Edit Mode";
+  enableDrag(editMode);
+};
+
+/* Drag System */
+function enableDrag(enable){
+  document.querySelectorAll(".item").forEach(item=>{
+    item.draggable=enable;
+
+    if(enable){
+      item.addEventListener("dragstart",dragStart);
+      item.addEventListener("dragover",dragOver);
+      item.addEventListener("dragleave",dragLeave);
+      item.addEventListener("drop",dropItem);
+      item.addEventListener("dragend",dragEnd);
+    }else{
+      item.removeEventListener("dragstart",dragStart);
+      item.removeEventListener("dragover",dragOver);
+      item.removeEventListener("dragleave",dragLeave);
+      item.removeEventListener("drop",dropItem);
+      item.removeEventListener("dragend",dragEnd);
+    }
+  });
+}
+
+function dragStart(){
+  draggedItem=this;
+  setTimeout(()=>this.style.visibility="hidden",0);
+}
+
+function dragOver(e){
+  e.preventDefault();
+  this.classList.add("drag-over");
+}
+
+function dragLeave(){
+  this.classList.remove("drag-over");
+}
+
+function dropItem(){
+  this.classList.remove("drag-over");
+  if(draggedItem!==this){
+    let temp=document.createElement("div");
+    grid.insertBefore(temp,this);
+    grid.insertBefore(this,draggedItem);
+    grid.insertBefore(draggedItem,temp);
+    temp.remove();
+  }
+}
+
+function dragEnd(){
+  document.querySelectorAll(".item").forEach(i=>i.classList.remove("drag-over"));
+  this.style.visibility="visible";
+  draggedItem=null;
+}
+
+/* Modal */
+function openModal(item){
+  currentEditItem=item;
+  labelInput.value=item.querySelector("span").textContent;
+  let spanClass=[...item.classList].find(c=>c.startsWith("span-"));
+  sizeSelect.value=spanClass.split("-")[1];
+  modal.classList.add("active");
+}
+
+saveBtn.onclick=()=>{
+  currentEditItem.querySelector("span").textContent=labelInput.value;
+  currentEditItem.classList.remove("span-1","span-2","span-3","span-4");
+  currentEditItem.classList.add("span-"+sizeSelect.value);
+  modal.classList.remove("active");
+};
+
+modal.onclick=(e)=>{
+  if(e.target===modal) modal.classList.remove("active");
+};
+</script>
+
+</body>
+</html>
